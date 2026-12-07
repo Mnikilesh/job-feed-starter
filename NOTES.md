@@ -1,0 +1,8 @@
+- `min_years()` used the last number in ranges; it now uses the minimum.
+- City aliases and city matching were case-sensitive; normalization now uses case-folding.
+- Duplicate keys did not normalize company/title/city or remove URL tracking data.
+- Dedupe now compares normalized fields and canonical URLs without tracking parameters.
+- Added `search()` with city, role and fresher filters; results sort newest first.
+- Added a dependency-free WSGI `GET /jobs` JSON endpoint in `jobfeed/api.py`.
+- Added a responsive, mobile-first static fresher feed with city and role filters.
+- Kept the supplied tests and source dataset unchanged; no framework dependency was added.

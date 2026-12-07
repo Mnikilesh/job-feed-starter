@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="A simple, focused feed of fresher-friendly jobs in India.">
+  <title>FirstStep — Fresher Jobs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--ink:#142033;--muted:#697586;--line:#e5eaf0;--paper:#f6f8fb;--green:#167a58;--green-bg:#e7f5ee;--blue:#3157c8}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"DM Sans",sans-serif}
+    .top{background:#101827;color:white;padding:25px 20px 64px}.nav,.hero,.main{max-width:980px;margin:auto}.nav{display:flex;align-items:center;justify-content:space-between}.brand{font:800 20px Manrope,sans-serif;letter-spacing:-.7px}.brand span{color:#73d5a8}.nav-note{font-size:12px;color:#aeb8c7}.hero{padding-top:44px}.eyebrow{color:#83ddb4;text-transform:uppercase;letter-spacing:1.7px;font-size:11px;font-weight:700}.hero h1{font:800 clamp(32px,6vw,48px)/1.1 Manrope,sans-serif;letter-spacing:-1.8px;max-width:620px;margin:12px 0}.hero p{color:#bac4d2;font-size:15px;margin:0;max-width:520px;line-height:1.6}
+    .main{padding:0 20px 56px;margin-top:-32px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 35px #15243b0b}.filters{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}.field label{display:block;font-size:11px;font-weight:700;color:#596579;margin:0 0 7px 2px}.field input,.field select{width:100%;height:46px;border:1px solid #dce3eb;border-radius:9px;background:#fff;padding:0 12px;font:500 14px "DM Sans";color:var(--ink);outline:none}.field input:focus,.field select:focus{border-color:#6c8be5;box-shadow:0 0 0 3px #3157c81a}.meta{display:flex;justify-content:space-between;align-items:center;margin:25px 2px 13px}.meta h2{font:700 17px Manrope;margin:0}.count{font-size:12px;color:var(--muted)}.jobs{display:grid;gap:11px}.job{background:white;border:1px solid var(--line);border-radius:13px;padding:17px;display:flex;align-items:center;justify-content:space-between;gap:15px;transition:transform .15s,border-color .15s}.job:hover{transform:translateY(-2px);border-color:#c8d5e6}.job h3{font:700 15px Manrope;margin:0 0 5px}.company{font-size:13px;color:#596579}.details{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;color:#697586;font-size:11px}.tag{background:var(--green-bg);color:var(--green);font-size:10px;font-weight:700;padding:5px 8px;border-radius:20px;white-space:nowrap}.open{color:var(--blue);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}.open:hover{text-decoration:underline}.empty,.status{background:white;border:1px dashed #d5dde7;border-radius:12px;padding:28px;text-align:center;color:var(--muted);font-size:13px}.footer{text-align:center;color:#8993a1;font-size:11px;padding:22px 0 0}
+    @media(max-width:560px){.top{padding:20px 17px 58px}.hero{padding-top:37px}.hero p{font-size:14px}.main{padding:0 14px 38px}.panel{padding:14px}.filters{grid-template-columns:1fr;gap:10px}.job{align-items:flex-start;padding:15px}.open{padding-top:2px}.meta{margin-top:22px}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="nav"><div class="brand">first<span>step</span>.</div><div class="nav-note">A clearer start to your career</div></div>
+    <div class="hero"><div class="eyebrow">Your first opportunity starts here</div><h1>Good jobs. Fresh starts.</h1><p>Explore fresher-friendly roles without digging through listings that ask for years of experience.</p></div>
+  </header>
+  <main class="main">
+    <section class="panel" aria-label="Filter jobs"><div class="filters">
+      <div class="field"><label for="city">CITY</label><select id="city"><option value="">All cities</option></select></div>
+      <div class="field"><label for="query">SEARCH ROLE</label><input id="query" type="search" placeholder="Try analyst, developer, designer…" autocomplete="off"></div>
+    </div></section>
+    <div class="meta"><h2>Fresher opportunities</h2><span class="count" id="count">Loading jobs…</span></div>
+    <section class="jobs" id="jobs" aria-live="polite"><div class="status">Loading the latest listings…</div></section>
+    <div class="footer">Listings are sample data for this project. Always verify details on the employer's site.</div>
+  </main>
+<script>
+  const aliases={bangalore:'Bengaluru',gurgaon:'Gurugram',delhi:'New Delhi','navi mumbai':'Mumbai'};
+  const normalizeCity=value=>{const clean=String(value||'').trim();return aliases[clean.toLowerCase()]||clean.replace(/\b\w/g,c=>c.toUpperCase())};
+  const minYears=experience=>{const e=String(experience||'').toLowerCase();if(e.includes('fresher')||e.includes('intern'))return 0;const nums=(e.match(/\d+/g)||[]).map(Number);return nums.length?Math.min(...nums):null};
+  const canonicalUrl=value=>{try{const u=new URL(value,location.href);[...u.searchParams.keys()].forEach(k=>{if(k.toLowerCase().startsWith('utm_')||['fbclid','gclid','mc_cid','mc_eid','ref','referrer'].includes(k.toLowerCase()))u.searchParams.delete(k)});u.hash='';return u.href}catch{return String(value||'')}};
+  const dedupe=jobs=>{const seen=new Set();return jobs.filter(j=>{const key=[j.company,j.title,normalizeCity(j.city),canonicalUrl(j.url)].map(x=>String(x||'').trim().toLowerCase()).join('|');if(seen.has(key))return false;seen.add(key);return true})};
+  let fresherJobs=[];
+  const citySelect=document.getElementById('city'),queryInput=document.getElementById('query'),jobsEl=document.getElementById('jobs'),countEl=document.getElementById('count');
+  function render(){const city=citySelect.value.toLowerCase(),q=queryInput.value.trim().toLowerCase();const filtered=fresherJobs.filter(j=>(!city||j.city.toLowerCase()===city)&&(!q||j.title.toLowerCase().includes(q))).sort((a,b)=>String(b.posted_on||'').localeCompare(String(a.posted_on||'')));countEl.textContent=`${filtered.length} ${filtered.length===1?'role':'roles'} found`;
+    if(!filtered.length){jobsEl.innerHTML='<div class="empty">No matching roles. Try another city or search term.</div>';return}
+    jobsEl.innerHTML=filtered.map(j=>`<article class="job"><div><h3>${escapeHtml(j.title)}</h3><div class="company">${escapeHtml(j.company)}</div><div class="details"><span>⌖ ${escapeHtml(j.city)}</span><span>◷ ${escapeHtml(j.experience)}</span><span>Posted ${escapeHtml(j.posted_on||'Date unavailable')}</span></div></div><a class="open" href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">View job ↗</a></article>`).join('');
+  }
+  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function safeUrl(value){try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?escapeHtml(u.href):'#'}catch{return '#'}}
+  citySelect.addEventListener('change',render);queryInput.addEventListener('input',render);
+async function loadJobs() {
+    const params = new URLSearchParams({
+        fresher_only: "true"
+    });
+
+    if (citySelect.value) {
+        params.set("city", citySelect.value);
+    }
+
+    if (queryInput.value.trim()) {
+        params.set("q", queryInput.value.trim());
+    }
+
+    try {
+        const response = await fetch(
+            `/jobs?${params}`
+        );
+
+        if (!response.ok) throw new Error("API error");
+
+        fresherJobs = await response.json();
+        render();
+
+    } catch (error) {
+        jobsEl.innerHTML = '<div class="empty">Unable to load jobs.</div>';
+    }
+}
+
+async function initialize() {
+    await loadJobs();
+
+    const cities = [...new Set(fresherJobs.map(j => j.city))].sort();
+
+    citySelect.innerHTML =
+        '<option value="">All cities</option>' +
+        cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+}
+
+citySelect.addEventListener("change", loadJobs);
+queryInput.addEventListener("input", loadJobs);
+
+initialize();</script>
+</body></html>
